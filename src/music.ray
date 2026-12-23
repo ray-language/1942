@@ -5,7 +5,9 @@
 // sub-steps and writes PCM straight to the device. Backpressure is the
 // pacing: the output is opened with a small latency hint (LATENCY_MS), so
 // audio.write parks once ~that much is queued and game events reach the ear
-// promptly (measured on raylang 1.27.50, macOS: a 30 ms hint queues ~40 ms).
+// promptly. On macOS the real queue is longer than the hint: std/audio
+// documents a floor of ~85 ms for hints from 20 ms up, and Bluetooth raises
+// the hint to 80 ms (measured on raylang 1.27.138 with AirPods: ~98 ms).
 // Events arrive through a channel; a drain + close ends the fiber without
 // clipping the tail. No device → silent game, nothing else changes. Lifted
 // from rallyx, which proved the pacing.
@@ -77,7 +79,7 @@ fn pump(h: int, ch: Channel<int>) {
         if (running) {
             // Parks while ~LATENCY_MS is queued: the device sets the tempo.
             match (audio.write(h, wsg.tick(t))) {
-                Result.Ok(n) => {},
+                Result.Ok(n) => { },
                 Result.Err(dead) => {
                     running = false;
                 },
